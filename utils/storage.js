@@ -21,18 +21,17 @@ const ToneShiftStorage = (() => {
     await set({ apiKey: key });
   }
 
-  async function getLicenseKey() {
-    const result = await get(['licenseKey']);
-    return result.licenseKey || '';
-  }
-
-  async function saveLicenseKey(key) {
-    await set({ licenseKey: key });
-  }
-
+  // Pro 判定（通信しない）。license_v2 を共通モジュールの computeStatus で判定する。
+  // まだ移行処理が走っていない旧 LS キー（licenseKey + isPro）は、移行期間中だけ Pro とみなす。
   async function getIsPro() {
-    const result = await get(['isPro']);
-    return result.isPro || false;
+    if (typeof LicenseClient === 'undefined') {
+      throw new Error('ToneShiftStorage.getIsPro: license-client.classic.js が読み込まれていません');
+    }
+    const key = LicenseClient.STATE_STORAGE_KEY;
+    const result = await get([key, 'licenseKey', 'isPro']);
+    if (result[key]) return LicenseClient.computeStatus(result[key]).isPro;
+    const hasLegacyPro = Boolean(result.licenseKey) && result.isPro === true;
+    return hasLegacyPro && Date.now() <= LicenseClient.LEGACY_MIGRATION_UNTIL;
   }
 
   async function getDefaultTone() {
@@ -85,8 +84,6 @@ const ToneShiftStorage = (() => {
     set,
     getApiKey,
     saveApiKey,
-    getLicenseKey,
-    saveLicenseKey,
     getIsPro,
     getDefaultTone,
     getExtensionEnabled,

@@ -1,10 +1,17 @@
 const MAX_CUSTOM_TONES = 5;
 
 async function init() {
-  const [apiKey, isPro, licenseKey, defaultTone, usageCount, siteEnabled, customTones] = await Promise.all([
+  // 設定画面を開いたら、旧 LS キーの移行と最新の状態の確認を行う（通信失敗時は保存済みの状態で表示）
+  try {
+    await ToneShiftLicense.revalidateIfNeeded(true);
+  } catch (err) {
+    ToneShiftLogger.warn('ライセンスの確認に失敗しました', err);
+  }
+
+  const [apiKey, isPro, license, defaultTone, usageCount, siteEnabled, customTones] = await Promise.all([
     ToneShiftStorage.getApiKey(),
     ToneShiftStorage.getIsPro(),
-    ToneShiftStorage.getLicenseKey(),
+    ToneShiftLicense.getLicenseInfo(),
     ToneShiftStorage.getDefaultTone(),
     ToneShiftStorage.getUsageToday(),
     ToneShiftStorage.get(['siteEnabled']),
@@ -24,7 +31,7 @@ async function init() {
   }
 
   setupApiKey(apiKey);
-  setupLicenseKey(licenseKey, isPro);
+  setupLicenseKey(license);
   setupDefaultTone(defaultTone);
   setupSiteToggles(sites);
   setupCustomTones(isPro, customTones);
@@ -32,36 +39,67 @@ async function init() {
 }
 
 // ライセンスキーセクション
-function setupLicenseKey(currentKey, isPro) {
+function maskKey(key) {
+  if (!key) return '';
+  return key.length <= 10 ? key : `${key.slice(0, 7)}••••${key.slice(-4)}`;
+}
+
+// 無効になった理由の表示文
+function inactiveMessage(license) {
+  if (license.reason === 'offline_too_long') {
+    return 'Could not verify your license for more than 7 days. Connect to the internet and reopen this page.';
+  }
+  if (license.reason === 'invalid') {
+    if (license.keyStatus === 'inactive' || license.keyStatus === 'expired' || license.keyStatus === 'disabled') {
+      return 'This license is no longer active (subscription ended or refunded). Renew to use Pro again.';
+    }
+    return `This license key could not be verified: ${license.error || 'invalid key'}.`;
+  }
+  return '';
+}
+
+function setupLicenseKey(initialLicense) {
   const input = document.getElementById('license-key-input');
   const activateBtn = document.getElementById('activate-license');
   const deactivateBtn = document.getElementById('deactivate-license');
   const feedback = document.getElementById('license-feedback');
   const banner = document.getElementById('pro-active-banner');
-  const form = document.getElementById('license-key-form');
+  const notice = document.getElementById('license-inactive-notice');
+  const getProLink = document.getElementById('get-pro-link');
+  const manageLink = document.getElementById('manage-subscription-link');
 
-  function setProActive(email) {
-    banner.style.display = 'block';
-    document.getElementById('pro-email').textContent = email || '';
-    input.style.display = 'none';
-    activateBtn.style.display = 'none';
-    deactivateBtn.style.display = 'inline-flex';
-    document.getElementById('pro-badge').style.display = 'block';
+  const checkoutUrl = ToneShiftLicense.getCheckoutUrl('pro');
+  const portalUrl = ToneShiftLicense.getPortalUrl();
+  getProLink.href = checkoutUrl;
+  manageLink.href = portalUrl;
+
+  function render(license) {
+    const hasKey = Boolean(license.licenseKey);
+    banner.style.display = license.isPro ? 'block' : 'none';
+    document.getElementById('pro-key-masked').textContent = maskKey(license.licenseKey);
+    document.getElementById('pro-badge').style.display = license.isPro ? 'block' : 'none';
+
+    const message = hasKey && !license.isPro ? inactiveMessage(license) : '';
+    notice.textContent = message;
+    notice.style.display = message ? 'block' : 'none';
+
+    // キーが保存されていても無効なら、別のキーを入力できるようにする
+    input.style.display = license.isPro ? 'none' : 'block';
+    activateBtn.style.display = license.isPro ? 'none' : 'inline-flex';
+    deactivateBtn.style.display = hasKey ? 'inline-flex' : 'none';
+    getProLink.style.display = license.isPro ? 'none' : 'inline-block';
+    manageLink.style.display = hasKey && portalUrl ? 'block' : 'none';
   }
 
-  function setProInactive() {
-    banner.style.display = 'none';
-    input.style.display = 'block';
-    activateBtn.style.display = 'inline-flex';
-    deactivateBtn.style.display = 'none';
-    document.getElementById('pro-badge').style.display = 'none';
+  async function refresh() {
+    try {
+      render(await ToneShiftLicense.getLicenseInfo());
+    } catch (err) {
+      ToneShiftLogger.error('ライセンス状態の表示に失敗しました', err);
+    }
   }
 
-  if (isPro && currentKey) {
-    ToneShiftStorage.get(['proEmail']).then(r => setProActive(r.proEmail || ''));
-  } else {
-    setProInactive();
-  }
+  render(initialLicense);
 
   activateBtn.addEventListener('click', async () => {
     const key = input.value.trim();
@@ -70,34 +108,48 @@ function setupLicenseKey(currentKey, isPro) {
       return;
     }
 
-    activateBtn.textContent = 'Validating...';
+    activateBtn.textContent = 'Activating...';
     activateBtn.disabled = true;
-
-    const result = await LemonSqueezy.validateLicenseKey(key);
-
-    activateBtn.textContent = 'Activate';
-    activateBtn.disabled = false;
-
-    if (!result.valid) {
-      showFeedback(feedback, `❌ ${result.error}`, 'error');
-      return;
+    try {
+      const result = await ToneShiftLicense.activate(key);
+      if (!result.activated) {
+        showFeedback(feedback, `❌ ${result.error}`, 'error');
+        return;
+      }
+      input.value = '';
+      showFeedback(feedback, '✓ ToneShift Pro activated!', 'success');
+      // カスタムトーンなど Pro 限定の欄も切り替えるため再読み込み
+      setTimeout(() => location.reload(), 800);
+    } catch (err) {
+      ToneShiftLogger.error('ライセンスの有効化に失敗しました', err);
+      showFeedback(feedback, '❌ Activation failed. Please try again.', 'error');
+    } finally {
+      activateBtn.textContent = 'Activate';
+      activateBtn.disabled = false;
     }
-
-    await ToneShiftStorage.saveLicenseKey(key);
-    await ToneShiftStorage.set({ isPro: true, proEmail: result.customerEmail });
-
-    input.value = '';
-    setProActive(result.customerEmail);
-    showFeedback(feedback, `✓ ${result.productName} activated!`, 'success');
   });
 
   deactivateBtn.addEventListener('click', async () => {
-    if (!confirm('Deactivate Pro? You can re-enter your license key at any time.')) return;
-    await ToneShiftStorage.saveLicenseKey('');
-    await ToneShiftStorage.set({ isPro: false, proEmail: '' });
-    setProInactive();
-    showFeedback(feedback, 'Pro deactivated.', 'success');
+    if (!confirm('Deactivate Pro on this browser? Your subscription is not canceled, and you can re-enter the key at any time.')) return;
+    deactivateBtn.disabled = true;
+    try {
+      const result = await ToneShiftLicense.deactivate();
+      if (!result.deactivated) {
+        showFeedback(feedback, `❌ ${result.error}`, 'error');
+        return;
+      }
+      showFeedback(feedback, 'Pro deactivated on this browser.', 'success');
+      setTimeout(() => location.reload(), 800);
+    } catch (err) {
+      ToneShiftLogger.error('ライセンスの無効化に失敗しました', err);
+      showFeedback(feedback, '❌ Deactivation failed. Please try again.', 'error');
+    } finally {
+      deactivateBtn.disabled = false;
+    }
   });
+
+  // ほかの画面・Service Worker で状態が変わったら表示を更新する
+  ToneShiftLicense.onChange(() => refresh());
 }
 
 // APIキーセクション
@@ -323,4 +375,6 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-document.addEventListener('DOMContentLoaded', init);
+document.addEventListener('DOMContentLoaded', () => {
+  init().catch((err) => ToneShiftLogger.error('設定画面の初期化に失敗しました', err));
+});

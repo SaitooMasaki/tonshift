@@ -34,10 +34,10 @@
 </head>
 <body>
   <h1>✨ ToneShift — Privacy Policy</h1>
-  <p class="subtitle">Last updated: June 2026</p>
+  <p class="subtitle">Last updated: December 2026</p>
 
   <div class="highlight">
-    <strong>Summary:</strong> ToneShift stores your API key locally on your device only. We do not collect, transmit, or store any personal data on our servers.
+    <strong>Summary:</strong> ToneShift stores your API key and settings locally on your device only. We never receive the text you write. If you buy Pro, payment is processed by Stripe, and our license server stores only what is needed to issue and check your license key.
   </div>
 
   <h2>1. Overview</h2>
@@ -47,9 +47,9 @@
   </p>
 
   <h2>2. Data We Collect</h2>
-  <p>ToneShift does <strong>not</strong> collect any personal data. Specifically:</p>
+  <p>The free version of ToneShift does <strong>not</strong> collect any personal data. Specifically:</p>
   <ul>
-    <li>We do not collect your name, email address, or any account information.</li>
+    <li>We do not collect your name, email address, or any account information (except for Pro purchases, described below).</li>
     <li>We do not track your browsing history or the websites you visit.</li>
     <li>We do not store the text you write or have rewritten.</li>
     <li>We do not use analytics or tracking services.</li>
@@ -61,7 +61,7 @@
     <li><strong>Anthropic API Key</strong> — Your API key, entered in the Settings page. It never leaves your device except to make direct API calls to Anthropic.</li>
     <li><strong>Extension preferences</strong> — Default tone, enabled/disabled sites, custom tones.</li>
     <li><strong>Usage counter</strong> — A daily rewrite count used to enforce the free tier limit. Stored locally and resets daily.</li>
-    <li><strong>Pro status</strong> — Whether your account has an active Pro subscription (checked via ExtensionPay).</li>
+    <li><strong>Pro license</strong> — Your Pro license key, a random installation ID, and the result of the last license check (whether Pro is active and when it was checked).</li>
   </ul>
 
   <h2>4. Third-Party Services</h2>
@@ -74,19 +74,37 @@
     for information on how they handle API requests.
   </p>
 
-  <h3>ExtensionPay</h3>
+  <h3>Stripe (payments for Pro)</h3>
   <p>
-    Pro subscription management is handled by <a href="https://extensionpay.com" target="_blank" rel="noopener">ExtensionPay</a>.
-    When you subscribe, payment processing and subscription status are managed by ExtensionPay.
-    Please refer to <a href="https://extensionpay.com/privacy" target="_blank" rel="noopener">ExtensionPay's Privacy Policy</a>
-    for details.
+    ToneShift Pro is sold through <a href="https://stripe.com" target="_blank" rel="noopener">Stripe</a> on a checkout page hosted by Stripe.
+    Stripe collects and processes your payment details and email address; we never see or store your card details.
+    You can cancel your subscription, update your payment method and download invoices from the Stripe customer portal
+    (the "Manage subscription" link in ToneShift Settings). Please refer to
+    <a href="https://stripe.com/privacy" target="_blank" rel="noopener">Stripe's Privacy Policy</a> for details.
+  </p>
+
+  <h3>ToneShift license server</h3>
+  <p>
+    After checkout, our license server (hosted on Cloudflare Workers) issues your license key. It stores:
+  </p>
+  <ul>
+    <li>Your license key, its status (active / inactive) and the product it belongs to.</li>
+    <li>The email address you used at checkout and the Stripe customer and subscription IDs, so we can link your key to your subscription and help you if you lose your key.</li>
+    <li>For each browser where you activate the key: a random installation ID, used to enforce the limit of 3 browsers per key.</li>
+  </ul>
+  <p>
+    When you activate Pro, and about once a day afterwards, ToneShift sends your license key and installation ID to
+    the license server to check that your subscription is still active. No text you write, browsing data, or API key is ever sent to it.
+    If you previously bought Pro through Lemon Squeezy, your existing license key is moved to the same server automatically (during the transition period the server may confirm the key with Lemon Squeezy), so you do not have to re-enter it.
+    License records are kept while your license exists and for as long as needed for accounting and tax obligations.
   </p>
 
   <h2>5. Permissions Used</h2>
   <p>ToneShift requests the following browser permissions:</p>
   <ul>
     <li><strong>activeTab</strong> — To interact with the current tab's content (show the floating button).</li>
-    <li><strong>storage</strong> — To save your settings and API key locally.</li>
+    <li><strong>storage</strong> — To save your settings, API key and Pro license locally.</li>
+    <li><strong>alarms</strong> — To re-check your Pro license about once a day.</li>
     <li><strong>scripting</strong> — To inject the writing assistant UI into supported pages.</li>
     <li><strong>Host permissions for Gmail, LinkedIn, Twitter/X</strong> — To activate the extension only on these specific sites.</li>
     <li><strong>api.anthropic.com</strong> — To send API requests directly from your browser to Anthropic.</li>

@@ -66,6 +66,8 @@ Pro ($7/month):
 • Up to 5 custom tones
 • Priority support
 
+Get Pro from ToneShift Settings. After checkout (secure payment by Stripe), your license key is shown on screen and emailed to you — paste it into Settings → ToneShift Pro and click "Activate". Cancel anytime from "Manage subscription".
+
 ── SETUP ──
 
 1. Install ToneShift
@@ -145,8 +147,8 @@ ToneShift rewrites text in user-specified tones (Professional, Casual, Friendly,
 | Permission | Justification |
 |---|---|
 | `activeTab` | Required to detect text input fields and inject the writing assistant UI on the active tab |
-| `storage` | Required to save the user's API key and preferences locally on their device |
+| `storage` | Required to save the user's API key, preferences and Pro license key locally on their device |
+| `alarms` | Required to re-check the Pro license status about once a day (so canceled subscriptions return to the free plan) |
 | `scripting` | Required to inject the floating UI into Gmail, Twitter/X, and LinkedIn |
 | `host_permissions: mail.google.com, linkedin.com, twitter.com, x.com` | The extension is designed to work specifically on these email and social platforms |
 | `host_permissions: api.anthropic.com` | Required to make direct API calls to Anthropic from the browser for text rewriting |
-| `host_permissions: api.lemonsqueezy.com` | Required to validate Pro license keys via Lemon Squeezy API |

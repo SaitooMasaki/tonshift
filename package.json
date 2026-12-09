@@ -4,10 +4,12 @@
   "description": "",
   "main": "background.js",
   "scripts": {
-    "test": "node tests/e2e.js",
+    "test": "node --test tests/license.test.js && node tests/e2e.js",
     "build": "node scripts/build-zip.js",
     "screenshots": "node scripts/generate-screenshots.js",
-    "icons": "node scripts/generate-icons.js"
+    "icons": "node scripts/generate-icons.js",
+    "test:license": "node --test tests/license.test.js",
+    "build:sandbox": "node scripts/build-zip.js --allow-sandbox"
   },
   "keywords": [],
   "author": "",

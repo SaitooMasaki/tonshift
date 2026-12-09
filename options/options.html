@@ -52,31 +52,35 @@
       <!-- Pro License Key -->
       <section class="card">
         <h2 class="card-title">ToneShift Pro</h2>
-        <p class="card-desc">Enter your license key to unlock unlimited rewrites, reply generation, and custom tones.</p>
+        <p class="card-desc">Enter your license key to unlock unlimited rewrites, reply generation, and custom tones. Your key is shown on the page after checkout and in your receipt email.</p>
         <div id="pro-active-banner" class="pro-banner" style="display:none">
-          ✨ Pro is active — <span id="pro-email"></span>
+          ✨ Pro is active — <span id="pro-key-masked"></span>
         </div>
+        <div id="license-inactive-notice" class="feedback error" style="display:none"></div>
         <div id="license-key-form">
           <div class="field-row">
             <input
               type="text"
               id="license-key-input"
               class="input"
-              placeholder="XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX"
+              placeholder="TSHIFT-XXXX-XXXX-XXXX-XXXX"
               autocomplete="off"
               spellcheck="false"
             >
           </div>
           <div class="field-actions">
             <button id="activate-license" class="btn-primary">Activate</button>
-            <button id="deactivate-license" class="btn-danger" style="display:none">Deactivate</button>
+            <button id="deactivate-license" class="btn-danger" style="display:none">Deactivate on this browser</button>
           </div>
           <div id="license-feedback" class="feedback" style="display:none"></div>
         </div>
         <div style="margin-top:12px">
-          <a href="https://saitoomasaki.lemonsqueezy.com/checkout/buy/2f6974e6-42dc-4e21-905e-8769258a55b7"
+          <a id="get-pro-link" href="#"
              target="_blank" rel="noopener" class="btn-upgrade" style="display:inline-block;text-decoration:none;text-align:center;padding:10px 20px">
             ✨ Get ToneShift Pro — $7/month
+          </a>
+          <a id="manage-subscription-link" href="#" target="_blank" rel="noopener" class="external-link" style="display:none">
+            Manage subscription (cancel, payment method, invoices) →
           </a>
         </div>
       </section>
@@ -190,8 +194,11 @@
     </main>
   </div>
 
+  <script src="../utils/logger.js"></script>
+  <script src="../licensing/license-client.classic.js"></script>
+  <script src="../licensing/license-config.js"></script>
+  <script src="../licensing/license.js"></script>
   <script src="../utils/storage.js"></script>
-  <script src="../api/lemon-squeezy.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

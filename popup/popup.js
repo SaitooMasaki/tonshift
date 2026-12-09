@@ -61,13 +61,14 @@ async function init() {
     });
   });
 
-  // Upgradeボタン
+  // Upgradeボタン（決済リンクは background が license-config.js から開く）
   const upgradeBtn = document.getElementById('upgrade-btn');
   if (upgradeBtn) {
     upgradeBtn.addEventListener('click', () => {
-      // Lemon Squeezy 商品登録後に TONSHIFT_VARIANT_ID を実際のVariant IDに置き換える
-      chrome.tabs.create({
-        url: 'https://saitoomasaki.lemonsqueezy.com/checkout/buy/2f6974e6-42dc-4e21-905e-8769258a55b7'
+      chrome.runtime.sendMessage({ type: 'OPEN_PAYMENT' }, (res) => {
+        if (chrome.runtime.lastError || !res || !res.success) {
+          ToneShiftLogger.error('決済ページを開けませんでした', chrome.runtime.lastError?.message || res?.error);
+        }
       });
     });
   }
@@ -77,8 +78,14 @@ async function init() {
     chrome.runtime.openOptionsPage();
   });
 
-  // Pro状態を最新化（バックグラウンドで）
-  chrome.runtime.sendMessage({ type: 'SYNC_PRO' });
+  // Pro状態を最新化（24 時間たっていれば検証）。結果が変わったら表示し直す
+  chrome.runtime.sendMessage({ type: 'SYNC_PRO' }, (res) => {
+    if (chrome.runtime.lastError) {
+      ToneShiftLogger.warn('Pro 状態の更新に失敗しました', chrome.runtime.lastError.message);
+      return;
+    }
+    if (res && res.success && res.isPro !== isPro) location.reload();
+  });
 }
 
 function updateUsageBar(count) {
@@ -97,4 +104,6 @@ function updateUsageBar(count) {
   }
 }
 
-document.addEventListener('DOMContentLoaded', init);
+document.addEventListener('DOMContentLoaded', () => {
+  init().catch((err) => ToneShiftLogger.error('ポップアップの初期化に失敗しました', err));
+});

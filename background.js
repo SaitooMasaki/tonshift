@@ -1,17 +1,36 @@
 // ToneShift Service Worker
-// 課金: Lemon Squeezy License Key 方式（ExtensionPayは不使用）
+// 課金: Stripe + license-api（共通モジュール licensing/license-client.classic.js）
 
-// Pro状態をstorageに同期（ライセンスキーを再検証）
-function syncProStatus() {
-  chrome.storage.local.get(['licenseKey'], (result) => {
-    if (!result.licenseKey) {
-      chrome.storage.local.set({ isPro: false });
-      return;
-    }
-    // バックグラウンドでは検証せずキャッシュを信頼する
-    // 実際の検証はoptions pageで行う
+importScripts(
+  'utils/logger.js',
+  'licensing/license-client.classic.js',
+  'licensing/license-config.js',
+  'licensing/license.js'
+);
+
+const REVALIDATE_ALARM = 'toneshift_revalidate_license';
+
+// ライセンスを検証する（24 時間たっていなければ通信しない）。旧 LS キーの移行もここで行う
+async function revalidateLicense(force = false) {
+  try {
+    const status = await ToneShiftLicense.revalidateIfNeeded(force);
+    ToneShiftLogger.info('license status:', status.reason);
+    return status;
+  } catch (err) {
+    ToneShiftLogger.warn('license revalidation failed —', err);
+    return null;
+  }
+}
+
+function ensureRevalidateAlarm() {
+  chrome.alarms.get(REVALIDATE_ALARM, (alarm) => {
+    if (!alarm) chrome.alarms.create(REVALIDATE_ALARM, { periodInMinutes: 60 * 24 });
   });
 }
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === REVALIDATE_ALARM) revalidateLicense(true);
+});
 
 // インストール時・起動時に初期化
 chrome.runtime.onInstalled.addListener(() => {
@@ -31,9 +50,14 @@ chrome.runtime.onInstalled.addListener(() => {
       chrome.storage.local.set(defaults);
     }
   });
+  ensureRevalidateAlarm();
+  revalidateLicense();
 });
 
-chrome.runtime.onStartup.addListener(syncProStatus);
+chrome.runtime.onStartup.addListener(() => {
+  ensureRevalidateAlarm();
+  revalidateLicense();
+});
 
 // content scriptの注入
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
@@ -66,7 +90,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
       files: [
         'utils/storage.js',
         'utils/sites.js',
-        'api/lemon-squeezy.js',
+        'licensing/license-client.classic.js',
         'api/claude.js',
         'content/context.js',
         'content/ui.js',
@@ -81,10 +105,14 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 // メッセージハンドラ
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'OPEN_PAYMENT') {
-    // Lemon Squeezy のチェックアウトページを開く
-    chrome.tabs.create({
-      url: 'https://saitoomasaki.lemonsqueezy.com/checkout/buy/2f6974e6-42dc-4e21-905e-8769258a55b7'
-    });
+    // Stripe の決済リンクを開く
+    const url = ToneShiftLicense.getCheckoutUrl('pro');
+    if (!url) {
+      ToneShiftLogger.error('checkout URL が設定されていません');
+      sendResponse({ success: false, error: 'checkout_url_missing' });
+      return;
+    }
+    chrome.tabs.create({ url });
     sendResponse({ success: true });
   }
   if (message.type === 'OPEN_OPTIONS') {
@@ -92,7 +120,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     sendResponse({ success: true });
   }
   if (message.type === 'SYNC_PRO') {
-    syncProStatus();
-    sendResponse({ success: true });
+    // 画面を開いたときに呼ばれる。24 時間たっていれば検証する（非同期で応答）
+    revalidateLicense(false).then((status) => {
+      sendResponse({ success: Boolean(status), isPro: Boolean(status && status.isPro) });
+    });
+    return true;
   }
 });

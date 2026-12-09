@@ -222,6 +222,7 @@ async function runTests() {
   });
 
   // 以降のテストは手動でスクリプトを注入して行う
+  await page.addScriptTag({ path: path.join(EXT_PATH, 'licensing/license-client.classic.js') });
   await page.addScriptTag({ path: path.join(EXT_PATH, 'utils/storage.js') });
   await page.addScriptTag({ path: path.join(EXT_PATH, 'utils/sites.js') });
   await page.addScriptTag({ path: path.join(EXT_PATH, 'api/claude.js') });
