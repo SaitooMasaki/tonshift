@@ -11,14 +11,14 @@
     sandbox: {
       apiBase: 'https://license-api-sandbox.m-masaki-sm.workers.dev',
       checkoutUrls: {
-        pro: 'REPLACE_SANDBOX_PAYMENT_LINK_TONESHIFT_PRO'
+        pro: 'https://buy.stripe.com/test_28E7sM3fFdSe8hZa88es009'
       },
       portalUrl: 'https://billing.stripe.com/p/login/test_8x27sM2bB29wdCjfsses000'
     },
     production: {
       apiBase: 'https://license-api.m-masaki-sm.workers.dev',
       checkoutUrls: {
-        pro: 'REPLACE_PRODUCTION_PAYMENT_LINK_TONESHIFT_PRO'
+        pro: 'https://buy.stripe.com/bJe5kD253bwieg38smeIw01'
       },
       portalUrl: 'https://billing.stripe.com/p/login/8x2fZheRP2ZM1th23YeIw00'
     }
