@@ -66,7 +66,7 @@ Pro ($7/month):
 • Up to 5 custom tones
 • Priority support
 
-Get Pro from ToneShift Settings. After checkout (secure payment by Stripe), your license key is shown on screen and emailed to you — paste it into Settings → ToneShift Pro and click "Activate". Cancel anytime from "Manage subscription".
+Get Pro from ToneShift Settings. After checkout (secure payment by Stripe), you will see your license key on screen — please save it, as it is not sent by email. Paste it into Settings → ToneShift Pro and click "Activate". Cancel anytime from "Manage subscription".
 
 ── SETUP ──
 
